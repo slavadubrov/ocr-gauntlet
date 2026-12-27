@@ -73,6 +73,24 @@ def test_cord_never_serializes_semantic_keys_into_gold():
         reference_for("cord", {"ground_truth": '{"gt_parse": {}}'})
 
 
+@pytest.mark.parametrize("cost", ["0.1", True, -1])
+def test_unknown_cost_stays_unknown(tmp_path, cost):
+    make = runpy.run_path(str(ROOT / "scripts/make_fixture.py"))["make_fixture"]
+
+    def runner(name, sample, settings):
+        return "example", {
+            "status": "success",
+            "cost_usd": cost,
+            "output_format": "text",
+        }
+
+    rows = run_benchmark(
+        make(tmp_path / "data"), ["tesseract"], tmp_path / "run", runner=runner
+    )
+    assert all(row["cost_usd"] is None for row in rows)
+    assert summarize(rows)[0]["usd_per_success"] is None
+
+
 def test_failure_denominators_and_hashes(tmp_path):
     make = runpy.run_path(str(ROOT / "scripts/make_fixture.py"))["make_fixture"]
     manifest = make(tmp_path / "data")
@@ -226,6 +244,12 @@ def test_docling_real_constructor_without_models(monkeypatch):
         assert isinstance(
             e.format_to_options[fmt].pipeline_options.ocr_options, EasyOcrOptions
         )
+        for converter in (t, e):
+            options = converter.format_to_options[fmt].pipeline_options.ocr_options
+            if hasattr(options, "mode"):
+                assert options.mode == "full_page"
+            else:
+                assert options.force_full_page_ocr is True
         assert v.format_to_options[fmt].pipeline_cls is VlmPipeline
     assert engines._docling_converter("tesseract", False) is t
     assert len(initialized) == 6

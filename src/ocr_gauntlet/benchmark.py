@@ -195,6 +195,7 @@ def run_benchmark(
                         cost = meta.get("cost_usd")
                         if (
                             isinstance(cost, (int, float))
+                            and not isinstance(cost, bool)
                             and math.isfinite(cost)
                             and cost >= 0
                         ):
@@ -203,7 +204,7 @@ def run_benchmark(
                         json.dumps(meta, allow_nan=False)
                         if meta["status"] == "success" and not text.strip():
                             meta = {**meta, "status": "error", "reason": "empty output"}
-                        row.update(meta, text=text)
+                        row.update(meta, text=text, cost_usd=row["cost_usd"])
                         row["engine"] = name
                         row["document"] = sample["id"]
                         row.update(score_output(text, meta, sample))

@@ -1,5 +1,14 @@
 # OCR Gauntlet
 
+![Compare OCR engines on reviewed documents. Reference set, ocr adapters, scores.](docs/workflow.svg)
+
+With [uv](https://docs.astral.sh/uv/) and Make, run these commands from the repository root. Python 3.14 is the default.
+
+```sh
+make setup
+uv run --locked ocr-gauntlet --help
+```
+
 Compare OCR **pipelines and their output contracts** on the same reviewed inputs.
 Tesseract, PaddleOCR, Docling with Tesseract/EasyOCR/Granite, dots.ocr,
 Mistral OCR and Gemini are optional adapters. Failures remain in the results.
@@ -9,7 +18,7 @@ This is an instructional evaluation project, not a validated model leaderboard.
 
 ## Start locally
 
-Use Python 3.12 (selected by `.python-version`) and [uv](https://docs.astral.sh/uv/).
+Use Python 3.14 (selected by `.python-version`) or 3.12 and [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv sync --locked --extra tesseract --extra notebooks
