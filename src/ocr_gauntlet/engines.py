@@ -116,10 +116,16 @@ def _docling_converter(ocr_backend: str, use_vlm: bool):
         pipeline = VlmPipeline
     else:
         ocr = TesseractCliOcrOptions if ocr_backend == "tesseract" else EasyOcrOptions
+        # Older Docling 2.x releases used a boolean instead of the mode enum.
+        full_page = (
+            {"mode": "full_page"}
+            if "mode" in ocr.model_fields
+            else {"force_full_page_ocr": True}
+        )
         options = PdfPipelineOptions(
             do_ocr=True,
             do_table_structure=True,
-            ocr_options=ocr(force_full_page_ocr=True),
+            ocr_options=ocr.model_validate(full_page),
         )
         pipeline = StandardPdfPipeline
     converter = DocumentConverter(

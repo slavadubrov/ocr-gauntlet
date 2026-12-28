@@ -1,5 +1,16 @@
 # OCR Gauntlet
 
+![Compare OCR engines on reviewed documents. Reference set, ocr adapters, scores.](docs/workflow.svg)
+
+The lockfile pins the [Pillow security fix](https://github.com/python-pillow/Pillow/commit/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08) until a patched wheel is available. Install Git, a C compiler and the JPEG, FreeType and zlib development headers before running uv. On Ubuntu, run `sudo apt install git build-essential libjpeg-dev zlib1g-dev libfreetype6-dev`. On macOS, install the Xcode command line tools and run `brew install jpeg-turbo freetype`.
+
+With [uv](https://docs.astral.sh/uv/) and Make, run these commands from the repository root. Python 3.14 is the default.
+
+```sh
+make setup
+uv run --locked ocr-gauntlet --help
+```
+
 Compare OCR **pipelines and their output contracts** on the same reviewed inputs.
 Tesseract, PaddleOCR, Docling with Tesseract/EasyOCR/Granite, dots.ocr,
 Mistral OCR and Gemini are optional adapters. Failures remain in the results.
@@ -9,7 +20,7 @@ This is an instructional evaluation project, not a validated model leaderboard.
 
 ## Start locally
 
-Use Python 3.12 (selected by `.python-version`) and [uv](https://docs.astral.sh/uv/).
+Use Python 3.14 (selected by `.python-version`) or 3.12 and [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv sync --locked --extra tesseract --extra notebooks
