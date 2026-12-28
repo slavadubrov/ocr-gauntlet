@@ -15,7 +15,7 @@ paddle = ["paddleocr>=3.0,<4"] # Install the platform-specific PaddlePaddle runt
 gemini = ["google-genai>=1.65,<2"]
 mistral = ["mistralai>=1.0,<3"]
 dots-ocr = ["openai>=1.0,<3"]
-datasets = ["datasets>=4,<5"]
+datasets = ["datasets>=5.2,<6"]
 notebooks = ["jupyter>=1", "pandas>=2", "matplotlib>=3.7", "seaborn>=0.12"]
 all = ["ocr-gauntlet[tesseract,docling,gemini,mistral,dots-ocr,notebooks,datasets]"]
 
@@ -42,3 +42,7 @@ select = ["E4", "E7", "E9", "F", "I"]
 exclude-newer = "7 days"
 # Paddle transitive chardet 7 triggers Requests 2.x compatibility warnings.
 constraint-dependencies = ["chardet<6"]
+
+# Upstream fix for GHSA-rr9w-vmjp-9cg9. Switch back to PyPI after the fixed release.
+[tool.uv.sources]
+pillow = { git = "https://github.com/python-pillow/Pillow.git", rev = "f1d7ae17507a9131ee5f7599dd045a6ef4d40e08" }
