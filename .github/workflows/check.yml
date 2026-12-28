@@ -10,6 +10,8 @@ jobs:
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
         with:
           version: "0.11.26"
+      - name: Install Pillow build dependencies
+        run: sudo apt-get update && sudo apt-get install -y libjpeg-dev zlib1g-dev
       - run: uv sync --locked --extra gemini --extra mistral --extra dots-ocr --extra notebooks
       - run: uv run ruff check .
       - run: uv run ruff format --check .
@@ -24,6 +26,8 @@ jobs:
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
         with:
           version: "0.11.26"
+      - name: Install Pillow build dependencies
+        run: sudo apt-get update && sudo apt-get install -y libjpeg-dev zlib1g-dev
       - run: uv sync --locked --extra docling
       - run: uv run pytest -k docling
         env:
