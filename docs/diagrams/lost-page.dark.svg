@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="566" viewBox="0 0 840 566" role="img" preserveAspectRatio="xMidYMid meet" data-visual-system="byte-diagram-v2" data-theme="dark" aria-labelledby="lost-page-title lost-page-desc" shape-rendering="geometricPrecision" text-rendering="geometricPrecision">
+<title id="lost-page-title">Engine B has the lower error rate because it lost half of its pages</title><desc id="lost-page-desc">Two engines read a receipt and a letter. Engine A reads both pages with one wrong character on each. Engine B reads the receipt without a mistake and stops after the first line of the letter. The error rate is 1.8 percent for A and 0.0 percent for B, because the lost page is not in it. A is better in all other measures: 2 of 2 completed pages against 1 of 2, text quality 0.981 against 0.500 over all planned pages, and 10 cents against 30 cents for each completed page.</desc>
+<style data-visual-system="byte-diagram-v2">* { animation: none !important; }</style>
+<defs><marker id="lost-page-arrow-flow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#EDF5F0"/></marker><marker id="lost-page-arrow-fail" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#FF6FB6"/></marker></defs>
+<rect width="840" height="566" rx="14" fill="#0C1210"/>
+<text x="32" y="48" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="20" font-weight="700" fill="#EDF5F0">Engine B has the lower error rate because it lost half of its pages</text><text x="32" y="72" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="400" fill="#A8B8AF">Simulated outputs for the two demo pages, scored by the real code.</text>
+<text x="32" y="112" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="17" font-weight="600" fill="#EDF5F0">Engine A</text>
+<text x="32" y="132" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#A8B8AF">reads both pages</text>
+<text x="428" y="112" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="17" font-weight="600" fill="#EDF5F0">Engine B</text>
+<text x="428" y="132" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#A8B8AF">reads the receipt, stops in the letter</text>
+<path d="M32 146h172l14 14v108h-186Z" fill="#141D19" stroke="#A8B8AF" stroke-width="1.5" stroke-linejoin="round"/><path d="M204 146v14h14" fill="none" stroke="#A8B8AF" stroke-width="1.5" stroke-linejoin="round"/><rect x="32" y="146" width="186" height="122" fill="none" stroke="none"/>
+<text x="48" y="174" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#EDF5F0">OCR DEMO</text>
+<text x="48" y="200" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#EDF5F0">Item</text>
+<text x="110" y="200" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#EDF5F0">Qty</text>
+<text x="156" y="200" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#EDF5F0">Price</text>
+<text x="48" y="224" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#EDF5F0">Tea</text>
+<text x="110" y="224" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#EDF5F0">2</text>
+<text x="156" y="224" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#EDF5F0">4.00</text>
+<text x="48" y="248" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#EDF5F0">Total</text>
+
+<text x="156" y="248" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#EDF5F0"><tspan font-weight="700" text-decoration="underline">3</tspan>.00</text>
+<path d="M226 146h172l14 14v108h-186Z" fill="#141D19" stroke="#A8B8AF" stroke-width="1.5" stroke-linejoin="round"/><path d="M398 146v14h14" fill="none" stroke="#A8B8AF" stroke-width="1.5" stroke-linejoin="round"/><rect x="226" y="146" width="186" height="122" fill="none" stroke="none"/>
+<text x="237" y="174" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#EDF5F0">Dear reader,</text>
+<text x="237" y="198" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#EDF5F0">OCR compares visible text.</text>
+<text x="237" y="222" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#EDF5F0">Preserve numbers: 12<tspan font-weight="700" text-decoration="underline">8</tspan>45.</text>
+<path d="M428 146h172l14 14v108h-186Z" fill="#141D19" stroke="#A8B8AF" stroke-width="1.5" stroke-linejoin="round"/><path d="M600 146v14h14" fill="none" stroke="#A8B8AF" stroke-width="1.5" stroke-linejoin="round"/><rect x="428" y="146" width="186" height="122" fill="none" stroke="none"/>
+<text x="444" y="174" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#EDF5F0">OCR DEMO</text>
+<text x="444" y="200" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#EDF5F0">Item</text>
+<text x="506" y="200" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#EDF5F0">Qty</text>
+<text x="552" y="200" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#EDF5F0">Price</text>
+<text x="444" y="224" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#EDF5F0">Tea</text>
+<text x="506" y="224" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#EDF5F0">2</text>
+<text x="552" y="224" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#EDF5F0">4.00</text>
+<text x="444" y="248" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#EDF5F0">Total</text>
+
+<text x="552" y="248" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#EDF5F0">8.00</text>
+<path d="M622 146h172l14 14v108h-186Z" fill="#2B1622" stroke="#FF6FB6" stroke-width="1.5" stroke-linejoin="round"/><path d="M794 146v14h14" fill="none" stroke="#FF6FB6" stroke-width="1.5" stroke-linejoin="round"/><rect x="622" y="146" width="186" height="122" fill="none" stroke="none"/>
+<text x="633" y="174" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#EDF5F0">Dear reader,</text>
+<text x="633" y="210" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600" fill="#FF6FB6">cut off here,</text><text x="633" y="229" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600" fill="#FF6FB6">two lines are lost</text>
+<text x="32" y="288" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#A8B8AF">1 wrong character of 45</text>
+<text x="226" y="288" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#A8B8AF">1 wrong character of 64</text>
+<text x="428" y="288" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#A8B8AF">no wrong character</text>
+<text x="622" y="288" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600" fill="#FF6FB6">error, gets no error rate</text>
+
+<text x="32" y="330" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600" fill="#EDF5F0">Error rate, only over the pages that have a score</text>
+<rect x="32" y="340" width="170" height="14" rx="4" fill="#1B2621" stroke="#2B3B33" stroke-width="1"/>
+<rect x="32" y="340" width="170" height="14" rx="4" fill="#A8B8AF" stroke="none" stroke-width="1.5"/>
+<text x="214" y="353" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="600" fill="#EDF5F0">1.8%</text>
+
+<rect x="428" y="340" width="170" height="14" rx="4" fill="#1B2621" stroke="#2B3B33" stroke-width="1"/>
+
+<text x="610" y="353" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="600" fill="#FF6FB6">0.0%</text>
+<text x="657.2736" y="353" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#FF6FB6">the lost page is not in it</text>
+<path d="M32 366h776" fill="none" stroke="#2B3B33" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="32" y="382" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600" fill="#EDF5F0">Completed pages</text>
+<rect x="32" y="392" width="170" height="14" rx="4" fill="#1B2621" stroke="#2B3B33" stroke-width="1"/>
+<rect x="32" y="392" width="170" height="14" rx="4" fill="#71D6A8" stroke="none" stroke-width="1.5"/>
+<text x="214" y="405" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="600" fill="#71D6A8">2 of 2</text>
+
+<rect x="428" y="392" width="170" height="14" rx="4" fill="#1B2621" stroke="#2B3B33" stroke-width="1"/>
+<rect x="428" y="392" width="85" height="14" rx="4" fill="#A8B8AF" stroke="none" stroke-width="1.5"/>
+<text x="610" y="405" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="600" fill="#EDF5F0">1 of 2</text>
+
+<path d="M32 418h776" fill="none" stroke="#2B3B33" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="32" y="434" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600" fill="#EDF5F0">Text quality over all planned pages, 1 is perfect</text>
+<rect x="32" y="444" width="170" height="14" rx="4" fill="#1B2621" stroke="#2B3B33" stroke-width="1"/>
+<rect x="32" y="444" width="166.77" height="14" rx="4" fill="#71D6A8" stroke="none" stroke-width="1.5"/>
+<text x="214" y="457" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="600" fill="#71D6A8">0.981</text>
+
+<rect x="428" y="444" width="170" height="14" rx="4" fill="#1B2621" stroke="#2B3B33" stroke-width="1"/>
+<rect x="428" y="444" width="85" height="14" rx="4" fill="#A8B8AF" stroke="none" stroke-width="1.5"/>
+<text x="610" y="457" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="600" fill="#EDF5F0">0.500</text>
+
+<path d="M32 470h776" fill="none" stroke="#2B3B33" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="32" y="486" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600" fill="#EDF5F0">Cost of all calls for each completed page</text>
+<rect x="32" y="496" width="170" height="14" rx="4" fill="#1B2621" stroke="#2B3B33" stroke-width="1"/>
+<rect x="32" y="496" width="56.666666666666664" height="14" rx="4" fill="#71D6A8" stroke="none" stroke-width="1.5"/>
+<text x="214" y="509" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="600" fill="#71D6A8">$0.10</text>
+
+<rect x="428" y="496" width="170" height="14" rx="4" fill="#1B2621" stroke="#2B3B33" stroke-width="1"/>
+<rect x="428" y="496" width="170" height="14" rx="4" fill="#A8B8AF" stroke="none" stroke-width="1.5"/>
+<text x="610" y="509" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="600" fill="#EDF5F0">$0.30</text>
+<text x="666.592" y="509" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#A8B8AF">the failed call costs too</text>
+<rect x="32" y="540" width="20" height="12" rx="4" fill="#71D6A8" stroke="none" stroke-width="1.5"/>
+<text x="60" y="551" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#EDF5F0">the better value</text>
+<text x="192" y="551" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#EDF5F0"><tspan font-weight="700" text-decoration="underline">8</tspan></text>
+<text x="206" y="551" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#EDF5F0">a wrong character</text>
+</svg>

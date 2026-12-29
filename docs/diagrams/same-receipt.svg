@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="376" viewBox="0 0 840 376" role="img" preserveAspectRatio="xMidYMid meet" data-visual-system="byte-diagram-v2" data-theme="light" aria-labelledby="same-receipt-title same-receipt-desc" shape-rendering="geometricPrecision" text-rendering="geometricPrecision">
+<title id="same-receipt-title">One setting cut the error rate from 78% to 6%, and the total is still wrong</title><desc id="same-receipt-desc">A receipt has five lines, among them TOTAL 91000. Tesseract with default settings reads 17500 and STB PROMO, and then only wrong characters: error rate 78 percent, no total. With the page mode 6 it reads all five lines with 4 wrong characters: error rate 6 percent. One of the wrong characters turns the total 91000 into 391000.</desc>
+<style data-visual-system="byte-diagram-v2">* { animation: none !important; }</style>
+<defs><marker id="same-receipt-arrow-flow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#17211B"/></marker><marker id="same-receipt-arrow-fail" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#F2148E"/></marker></defs>
+<rect width="840" height="376" rx="14" fill="#F7F7F4"/>
+<text x="32" y="48" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="20" font-weight="700" fill="#17211B">One setting cut the error rate from 78% to 6%, and the total is still wrong</text><text x="32" y="72" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="400" fill="#59645E">The same photo of a receipt from the CORD dataset, read twice by Tesseract 5.5.6.</text>
+<text x="32" y="108" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="600" fill="#17211B">What the receipt says</text>
+<path d="M32 128h218l14 14v132h-232Z" fill="#FFFFFF" stroke="#59645E" stroke-width="1.5" stroke-linejoin="round"/><path d="M250 128v14h14" fill="none" stroke="#59645E" stroke-width="1.5" stroke-linejoin="round"/><rect x="32" y="128" width="232" height="146" fill="none" stroke="none"/>
+<text x="50" y="160" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#17211B" xml:space="preserve">J.STB PROMO</text>
+<text x="230" y="160" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="400" fill="#17211B" text-anchor="end">17500</text>
+<text x="50" y="184" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#17211B" xml:space="preserve">Y.B.BAT</text>
+<text x="230" y="184" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="400" fill="#17211B" text-anchor="end">46000</text>
+<text x="50" y="208" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#17211B" xml:space="preserve">Y.BASO PROM</text>
+<text x="230" y="208" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="400" fill="#17211B" text-anchor="end">27500</text>
+<text x="50" y="232" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#17211B" xml:space="preserve">TOTAL</text>
+<text x="230" y="232" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="700" fill="#17211B" text-anchor="end">91000</text>
+<text x="50" y="256" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#17211B" xml:space="preserve">CASH</text>
+<text x="230" y="256" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="400" fill="#17211B" text-anchor="end">91000</text>
+<text x="32" y="300" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E">72 characters, checked</text><text x="32" y="318" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E">by a person</text>
+<text x="284" y="108" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="600" fill="#17211B">default: finds the layout first</text>
+<rect x="284" y="128" width="252" height="146" rx="8" fill="#FFFFFF" stroke="#17211B" stroke-width="1.5"/>
+<text x="300" y="160" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#17211B" xml:space="preserve">17500 .STB PROMO J</text>
+<text x="300" y="184" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#17211B" xml:space="preserve">S300 sco ~“s = ope = a</text>
+<text x="300" y="208" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#17211B" xml:space="preserve">_ to aaew anod soe)</text>
+<text x="284" y="300" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600" fill="#17211B">error rate</text>
+<text x="536" y="300" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E" text-anchor="end">56 mistakes in 72 characters</text>
+<rect x="284" y="310" width="252" height="14" rx="4" fill="#F2F2F5" stroke="#D8DDD9" stroke-width="1"/>
+<rect x="284" y="310" width="196.056" height="14" rx="4" fill="#59645E" stroke="none" stroke-width="1.5"/>
+<text x="284" y="352" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="600" fill="#17211B">78%</text>
+<text x="536" y="351" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="600" fill="#17211B" text-anchor="end">no total at all</text>
+<text x="556" y="108" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="600" fill="#17211B">psm 6: one block of text</text>
+<rect x="556" y="128" width="252" height="146" rx="8" fill="#FFFFFF" stroke="#17211B" stroke-width="1.5"/>
+<text x="572" y="160" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#17211B" xml:space="preserve">J.STB PROMO 17500</text>
+<text x="572" y="184" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#17211B" xml:space="preserve"><tspan font-weight="700" text-decoration="underline">¥</tspan>.B.BAT 46000</text>
+<text x="572" y="208" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#17211B" xml:space="preserve"><tspan font-weight="700" text-decoration="underline">¥</tspan>.BASO PROM 27500</text>
+<text x="572" y="232" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#17211B" xml:space="preserve">TOTAL <tspan font-weight="700" fill="#C50E72">3</tspan>91000</text>
+<text x="572" y="256" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#17211B" xml:space="preserve">CASH <tspan font-weight="700" text-decoration="underline">3</tspan>91000</text>
+<text x="556" y="300" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600" fill="#17211B">error rate</text>
+<text x="808" y="300" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E" text-anchor="end">4 mistakes in 72 characters</text>
+<rect x="556" y="310" width="252" height="14" rx="4" fill="#F2F2F5" stroke="#D8DDD9" stroke-width="1"/>
+<rect x="556" y="310" width="14.112" height="14" rx="4" fill="#59645E" stroke="none" stroke-width="1.5"/>
+<text x="556" y="352" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="600" fill="#17211B">6%</text>
+<text x="808" y="351" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="600" fill="#C50E72" text-anchor="end">total 391000, not 91000</text>
+</svg>

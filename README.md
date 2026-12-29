@@ -1,144 +1,135 @@
-# OCR Gauntlet
+# ocr-gauntlet
 
-![Compare OCR engines on reviewed documents. Reference set, ocr adapters, scores.](docs/workflow.svg)
+Run several OCR engines on the same page images, and see which of them really reads your documents.
 
-The lockfile pins the [Pillow security fix](https://github.com/python-pillow/Pillow/commit/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08) until a patched wheel is available. Install Git, a C compiler and the JPEG, FreeType and zlib development headers before running uv. On Ubuntu, run `sudo apt install git build-essential libjpeg-dev zlib1g-dev libfreetype6-dev`. On macOS, install the Xcode command line tools and run `brew install jpeg-turbo freetype`.
+It is for engineers who must choose an OCR engine for their own scans. The program writes one result row for every engine and
+page, also when the engine fails, and compares the text with a text that you checked. It belongs to the article
+[OCR in 2026: Classical Pipelines, VLMs, and Document AI](https://slavadubrov.com/blog/2026/03/04/ocr-guide/). It does not
+rank the engines: the result depends on your pages.
 
-With [uv](https://docs.astral.sh/uv/) and Make, run these commands from the repository root. Python 3.14 is the default.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/same-receipt.dark.svg">
+  <img alt="A photo of a receipt with five lines and the total 91000. Tesseract with default settings has an error rate of 78% and finds no total. With page mode 6 it has an error rate of 6%, but it reads the total as 391000." src="docs/diagrams/same-receipt.svg" width="840">
+</picture>
 
-```sh
+## First run
+
+You need [uv](https://docs.astral.sh/uv/), Make, Git and the program Tesseract: `brew install tesseract` on macOS,
+`sudo apt install tesseract-ocr` on Debian and Ubuntu. No API key is needed.
+
+```bash
+git clone https://github.com/slavadubrov/ocr-gauntlet
+cd ocr-gauntlet
 make setup
-uv run --locked ocr-gauntlet --help
+make demo
 ```
 
-Compare OCR **pipelines and their output contracts** on the same reviewed inputs.
-Tesseract, PaddleOCR, Docling with Tesseract/EasyOCR/Granite, dots.ocr,
-Mistral OCR and Gemini are optional adapters. Failures remain in the results.
+`make demo` draws a receipt and a letter, reads them with Tesseract and prints the summary:
 
-Companion to [OCR in 2026](https://slavadubrov.com/blog/2026/03/04/ocr-guide/).
-This is an instructional evaluation project, not a validated model leaderboard.
-
-## Start locally
-
-Use Python 3.14 (selected by `.python-version`) or 3.12 and [uv](https://docs.astral.sh/uv/).
-
-```sh
-uv sync --locked --extra tesseract --extra notebooks
-# macOS: brew install tesseract; Debian/Ubuntu: apt install tesseract-ocr
-uv run python scripts/make_fixture.py data/demo
-uv run ocr-gauntlet data/demo/manifest.json --engines tesseract --output results/demo.jsonl
-uv run jupyter notebook notebooks/01_gauntlet.ipynb
+```text
+engine     completed  scored  error rate  quality, all pages  to review  median ms  USD per page
+tesseract  2 of 2     2       0.0%        1.000               0%         94         0.0000
 ```
 
-The generated pages are original **synthetic wiring checks**. They do not measure
-real-document OCR quality. Existing datasets/results are never overwritten; choose
-a new output directory/file for a new run. API keys are not needed for this path.
+Two clean, drawn pages only show that the installation works. The recognized text is in `results/`.
 
-```sh
-uv run pytest
-uv run ruff check .
-uv run ruff format --check .
-```
+## Compare engines on your own pages
 
-## Real documents
+1. Put the images into a folder, one page in each PNG or JPG file. Write the visible text of each page into a text file
+   with the same name: `invoice.png` and `invoice.txt`.
+2. Write the manifest, a list of the pages with their hashes. `--reviewed` says that you compared every text with its
+   image. Without it, no page gets a score.
 
-The importer pins dataset commits and records sample IDs, split, preprocessing,
-licenses and image/reference hashes. It does not run OCR or upload documents.
+   ```bash
+   uv run --locked python scripts/make_manifest.py data/mine --reviewed
+   ```
 
-```sh
-uv sync --locked --extra datasets --extra tesseract
+3. Install the engines and run them. `uv sync` removes the extras that you leave out, so name all of them in one command.
+
+   ```bash
+   uv sync --locked --extra tesseract --extra gemini
+   cp .env.example .env    # add your GEMINI_API_KEY
+   uv run --env-file .env ocr-gauntlet data/mine/manifest.json \
+     --engines tesseract gemini --allow-remote --output results/mine.jsonl
+   ```
+
+Without your own scans, start with the receipt of the figure above. It comes from the
+[CORD dataset](https://github.com/clovaai/cord), and its text is checked:
+
+```bash
+uv sync --locked --extra tesseract --extra datasets
 uv run python scripts/download_samples.py --dataset cord --count 2 --output data/cord
-# Prepare the reviewed receipt region:
 uv run python scripts/prepare_reviewed_cord.py data/cord/manifest.json data/cord-region
 uv run ocr-gauntlet data/cord-region/manifest.json --engines tesseract --output results/cord.jsonl
 ```
 
-Use `--count` and `--start` for a larger deterministic slice. General imports are
-**unreviewed** and remain unscored until their visible text, coverage and order have
-been checked. CORD semantic annotations live in `fields`, never in text gold.
-The prepared region is a one-region integration example, not the official CORD
-protocol. [Evaluation and dataset choices](docs/evaluation.md) explains expansion,
-IAM restrictions, OmniDocBench and reference review.
+The error rate is 77.8% with Tesseract 5.5.6. Now change one setting, and it falls to 5.6%:
 
-## Select a pipeline
-
-| Engine argument | Extra / runtime | Output |
-|---|---|---|
-| `tesseract` | `tesseract` + system Tesseract/language files | Text |
-| `paddle` | `paddle` + platform-specific PaddlePaddle | Text + native boxes/scores |
-| `docling-tesseract` | `docling` + system Tesseract | Markdown + Docling JSON/tables |
-| `docling-easyocr` | `docling` + EasyOCR runtime | Markdown + Docling JSON/tables |
-| `docling-granite` | `docling`; pinned Granite-Docling weights | Markdown + Docling JSON/tables |
-| `dots-ocr` | `dots-ocr`; separately deployed model server | Text-prompt experiment + raw response |
-| `mistral` | `mistral`; `MISTRAL_API_KEY` | Markdown + raw page response |
-| `gemini` | `gemini`; `GEMINI_API_KEY` | Text + usage/finish metadata |
-
-Install only the extras you run, e.g. `uv sync --locked --extra tesseract --extra
-paddle --extra docling`. For PaddlePaddle follow the [official installation
-instructions](https://www.paddleocr.ai/latest/en/quick_start.html); its runtime is
-platform-specific. The tested CPU runtime is PaddlePaddle 3.3.1 on macOS ARM64. Local
-PaddleOCR/Docling runs can download weights on first use. The default Paddle
-candidate is the explicitly selected **PP-OCRv5** baseline, not an implied latest
-pipeline; change `ocr_version` only as a new experiment. Do not equate PaddleOCR
-recognition with the separate PaddleOCR-VL document parsing pipeline.
-
-```sh
-uv sync --locked --extra gemini --extra mistral
-cp .env.example .env  # fill keys locally
-uv run --env-file .env ocr-gauntlet data/cord-region/manifest.json \
-  --engines gemini mistral --allow-remote --output results/hosted.jsonl
+```bash
+echo '{"tesseract": {"psm": 6}}' > results/psm6.json
+uv run ocr-gauntlet data/cord-region/manifest.json --engines tesseract \
+  --settings results/psm6.json --output results/cord-psm6.jsonl
 ```
 
-`--allow-remote` explicitly enables document uploads and possible spend **only for
-selected engines**. It is also required for dots.ocr, whose endpoint can be remote.
-The notebooks default to local/offline operation. `.env` is loaded only with the
-shown `uv run --env-file` command; restart the Jupyter process with that command
-when changing its environment. Never commit keys or raw private documents.
+## The engines
 
-Gemini defaults to **`gemini-3.8-flash`**, verified against [Google's model
-card](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash) on 2026-09-06.
-Mistral defaults to [`mistral-ocr-4-1`](https://docs.mistral.ai/models/ocr-4-1).
-Neither is declared an OCR winner. Request/response IDs, returned model versions,
-usage and dated estimated pricing remain attached to each result. Unknown usage
-is not free. Thinking tokens count toward Gemini output cost.
+| `--engines` | Extra | Also needed | Price | Compared with plain text |
+| --- | --- | --- | --- | --- |
+| `tesseract` | `tesseract` | the program Tesseract | free | yes |
+| `paddle` | `paddle` | [PaddlePaddle](https://www.paddleocr.ai/latest/en/quick_start.html) for your platform | free | yes |
+| `docling-tesseract`, `docling-easyocr`, `docling-granite` | `docling` | Tesseract for the first one | free | with the setting `output_format: text` |
+| `dots-ocr` | `dots-ocr` | [dots.ocr](https://github.com/studio-dots-ai/dots.ocr) on your own server | your server | yes |
+| `gemini` | `gemini` | `GEMINI_API_KEY` | $1.50 in, $7.50 out for 1M tokens; half of it until 31 December 2026 | yes |
+| `mistral` | `mistral` | `MISTRAL_API_KEY` | $4 for 1,000 pages | no, it returns Markdown |
 
-Use a JSON settings file to vary real adapter options:
+Prices are from 29 December 2026. PaddleOCR and Docling download their models at the first run. The last three upload your
+pages, so they run only with `--allow-remote`.
+[Engine settings](docs/evaluation.md#engine-settings) explains `--settings` and the models.
 
-```json
-{
-  "tesseract": {"lang": "eng", "psm": 6},
-  "gemini": {"model": "gemini-3.8-flash", "media_resolution": "high"}
-}
-```
+## How a page gets its score
 
-Pass `--settings settings.json` with exactly those engines selected. No settings
-are silently ignored. For two configurations of one engine, create two separate
-runs and compare their identical manifest hashes. See [runtime details](docs/evaluation.md#runtime-and-model-identity)
-for the dots.ocr deployment contract and historical model limitations.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/where-a-page-counts.dark.svg">
+  <img alt="A page passes six checks: hashes match, upload allowed, engine runs, answer complete, reference reviewed, same format. A no gives the status skipped, error, or success without a score. Four bars show which results the counts planned, attempted, completed and scored contain." src="docs/diagrams/where-a-page-counts.svg" width="840">
+</picture>
 
-## Read the results
+Every row keeps the raw answer, the time, the cost, the settings and the reason of a failure. The program never changes a
+text to make it fit: case, numbers and punctuation count, and only whitespace is joined. The result file is new for each
+run; an existing file is never replaced.
 
-Every planned pair gets a JSONL row: success/error/skipped, reason, hashes, raw
-text/native output, configuration, timing, usage and known/unknown cost.
-The CLI prints a summary from these records:
+## Read the summary
 
-- **Completion and scoring coverage first.** Unavailable/truncated/failed pages stay visible.
-- **Corpus CER/WER** apply only to compatible reviewed references. Case, numbers
-  and punctuation are preserved; whitespace is collapsed and Unicode is NFC.
-- **All-planned text quality** gives failed/skipped/unscored pages zero contribution.
-  Compare it only on identical inputs and the same output contract.
-- **Fields, table cells and reading order** are separate tasks. Unsupported outputs
-  are explicit. No Markdown stripping or field guessing is used to manufacture a score.
-  Docling can explicitly project native blocks and table cells with
-  `{"docling-tesseract": {"output_format": "text"}}`; raw Markdown remains saved.
-- **Cost per success** includes known failed spend. Any unknown attempted spend
-  makes the overall cost per success unknown. Local zero means API fee only.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/lost-page.dark.svg">
+  <img alt="Two engines read a receipt and a letter. Engine A reads both with one wrong character on each. Engine B stops in the letter. The error rate is 1.8% for A and 0.0% for B, because the lost page is not in it. A is better in completed pages, in text quality over all planned pages, and in the cost for each completed page." src="docs/diagrams/lost-page.svg" width="840">
+</picture>
 
-| Notebook | Purpose |
-|---|---|
-| `01_gauntlet.ipynb` | Shared runner, completion, conditional heatmap, raw outputs |
-| `02_docling_deep_dive.ipynb` | Explicit pipeline selection, cold/warm timing, tables and coordinates |
-| `03_cost_calculator.ipynb` | Hypothetical capacity/retries/review costs; critical-field/order counterexamples |
+A page that an engine loses has no error rate. So look at the completed pages first, and at the error rate after that.
 
-Code license: Apache-2.0. Dataset/model licenses are separate; no downloaded dataset
-content is distributed in the repository.
+| Column | Meaning |
+| --- | --- |
+| completed | pages with a whole answer. An engine that loses a third of the pages is no candidate. |
+| scored | completed pages that could be compared with a reference |
+| error rate | wrong, missing and extra characters for each character of the scored pages (CER) |
+| quality, all pages | 1 for a perfect page, 0 for a lost or unscored page, averaged over all pages |
+| to review | pages that failed, have no score or differ from the reference |
+| median ms | time for one page, without the start of the model |
+| USD per page | cost of all calls, also the failed ones, for each completed page. `unknown` if one cost is unknown. |
+
+`--json` prints all values, also the word error rate and the slowest 5%. The command exits with 1 if an engine completed no
+page, and it says what to install.
+
+## Notebooks
+
+- [`01_gauntlet.ipynb`](notebooks/01_gauntlet.ipynb): run engines, plot the results and read the texts (`make notebook`)
+- [`02_docling_deep_dive.ipynb`](notebooks/02_docling_deep_dive.ipynb): Docling with Tesseract, EasyOCR and Granite
+- [`03_cost_calculator.ipynb`](notebooks/03_cost_calculator.ipynb): the cost of one month with a GPU, retries and manual
+  review
+
+## Development
+
+`make check` runs Ruff, Pyrefly, Skylos and the tests. The tests start no OCR engine and need no network. Python 3.14 is the
+default; 3.12 is the oldest supported version. [How the evaluation works](docs/evaluation.md) describes the manifest, the
+metrics and the datasets.
+
+The code has the [Apache 2.0 license](LICENSE). Datasets and models have their own licenses.

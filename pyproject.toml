@@ -1,7 +1,7 @@
 [project]
 name = "ocr-gauntlet"
 version = "0.2.0"
-description = "Reproducible OCR pipeline comparisons with explicit evaluation contracts"
+description = "Runs eight OCR engines on the same pages and keeps every failed page in the final score"
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "Apache-2.0" }
@@ -10,7 +10,7 @@ dependencies = ["Pillow>=11", "editdistance>=0.8"]
 
 [project.optional-dependencies]
 tesseract = ["pytesseract>=0.3.13"]
-docling = ["docling>=2.70,<3"]
+docling = ["docling[easyocr]>=2.159,<3"]
 paddle = ["paddleocr>=3.0,<4"] # Install the platform-specific PaddlePaddle runtime separately.
 gemini = ["google-genai>=1.65,<2"]
 mistral = ["mistralai>=1.0,<3"]
@@ -30,10 +30,33 @@ build-backend = "hatchling.build"
 packages = ["src/ocr_gauntlet"]
 
 [dependency-groups]
-dev = ["pyrefly", "skylos", "pytest>=9", "ruff>=0.15"]
+dev = [
+  "pyrefly",
+  "pytest>=9",
+  "ruff>=0.15",
+  "skylos",
+]
+
+[tool.pyrefly]
+preset = "basic"
+python-version = "3.12"
+# Optional packages. They are large, so `make types` does not install them.
+replace-imports-with-any = [
+  "datasets.*",
+  "docling.*",
+  "google.*",
+  "matplotlib.*",
+  "mistralai.*",
+  "numpy.*",
+  "openai.*",
+  "paddleocr.*",
+  "pandas.*",
+  "pytesseract.*",
+  "seaborn.*",
+]
 
 [tool.ruff]
-target-version = "py311"
+target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I"]
@@ -43,6 +66,14 @@ exclude-newer = "7 days"
 # Paddle transitive chardet 7 triggers Requests 2.x compatibility warnings.
 constraint-dependencies = ["chardet<6"]
 
-# Upstream fix for GHSA-rr9w-vmjp-9cg9. Switch back to PyPI after the fixed release.
-[tool.uv.sources]
-pillow = { git = "https://github.com/python-pillow/Pillow.git", rev = "f1d7ae17507a9131ee5f7599dd045a6ef4d40e08" }
+[tool.skylos]
+exclude = [".env", ".env.*", ".skylos", "data", "results"]
+# Pyrefly checks the types here, and there is no pre-commit file.
+ignore = ["SKY-R101", "SKY-R104"]
+
+[tool.skylos.gate]
+max_high = 0
+max_quality = 100000 # complexity and style findings are advice
+# One accepted: GHSA-rr9w-vmjp-9cg9 in Pillow's ImageMath, which this project does not call.
+# Pillow 13.0.0 is the newest release. Set this to 0 when a fixed release is out.
+max_dependency_vulnerabilities = 1
