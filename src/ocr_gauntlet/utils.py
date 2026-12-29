@@ -6,8 +6,6 @@ from pathlib import Path
 
 from PIL import Image
 
-from ocr_gauntlet.metrics import normalize_text  # noqa: F401
-
 
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()

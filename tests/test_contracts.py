@@ -12,9 +12,8 @@ import pytest
 from PIL import Image
 
 from ocr_gauntlet import engines
-from ocr_gauntlet.benchmark import run_benchmark, score_output, summarize
+from ocr_gauntlet.benchmark import main, run_benchmark, score_output, summarize
 from ocr_gauntlet.metrics import (
-    anls,
     cer,
     cost_scenario,
     field_metrics,
@@ -32,13 +31,6 @@ def test_metric_boundaries_and_task_separation():
     assert cer("abc", "abc") == wer("a b", "a b") == 0
     assert cer("abc", "a") == 2
     assert math.isinf(cer("x", "")) and math.isinf(wer("x", ""))
-    assert anls("abcde", "abcxx") == pytest.approx(0.6)
-    assert anls("abcd", "abxx") == 0  # distance exactly .5
-    assert anls("abcde", "abxxx") == 0
-    assert anls("HELLO", ["other", "hello"]) == 1
-    assert anls("", "") == 1 and anls("x", "") == 0
-    with pytest.raises(ValueError):
-        anls("x", [])
     assert normalize_text(" E\u0301  A\n") == "É A"
     assert not field_metrics({}, {"tax": None})["all_fields_exact"]
     assert field_metrics({"tax": None}, {"tax": None})["all_fields_exact"]
@@ -137,6 +129,99 @@ def test_failure_denominators_and_hashes(tmp_path):
     Path(sample["reference"]).write_text("tampered")
     with pytest.raises(ValueError, match="Hash mismatch"):
         load_manifest(manifest)
+
+
+def demo_manifest(folder):
+    return runpy.run_path(str(ROOT / "scripts/make_fixture.py"))["make_fixture"](folder)
+
+
+def test_error_rate_hides_the_page_that_was_lost(tmp_path):
+    """The numbers of the first figure in the README."""
+
+    def runner(name, sample, settings):
+        text = sample["target"]["text"]
+        if name == "tesseract":  # engine A: reads both pages, one wrong digit on each
+            text = text.replace("8.00", "3.00").replace("12345", "12845")
+        elif sample["id"] == "letter":  # engine B: stops after the first line
+            meta = {"status": "error", "reason": "incomplete response: MAX_TOKENS"}
+            return "Dear reader,", {**meta, "cost_usd": 0.2, "output_format": "text"}
+        return text, {"status": "success", "cost_usd": 0.1, "output_format": "text"}
+
+    rows = run_benchmark(
+        demo_manifest(tmp_path / "data"),
+        ["tesseract", "paddle"],
+        tmp_path / "rows.jsonl",
+        runner=runner,
+    )
+    a, b = summarize(rows)
+    assert (a["successes"], b["successes"]) == (2, 1)
+    assert a["conditional_corpus_cer"] == pytest.approx(2 / 109)
+    assert b["conditional_corpus_cer"] == 0
+    assert a["all_planned_text_quality"] == pytest.approx(0.981, abs=0.0005)
+    assert b["all_planned_text_quality"] == 0.5
+    assert a["usd_per_success"] == pytest.approx(0.1)
+    assert b["usd_per_success"] == pytest.approx(0.3)
+    assert (a["review_fraction"], b["review_fraction"]) == (1, 0.5)
+
+
+def test_manifest_for_own_pages(tmp_path):
+    make = runpy.run_path(str(ROOT / "scripts/make_manifest.py"))["make_manifest"]
+    Image.new("RGB", (5, 5)).save(tmp_path / "letter.png")
+    with pytest.raises(ValueError, match="letter.txt is missing"):
+        make(tmp_path, reviewed=True)
+    (tmp_path / "letter.txt").write_text("Grüße aus Berlin", encoding="utf-8")
+    [sample] = load_manifest(make(tmp_path, reviewed=True))
+    assert sample["target"]["text"] == "Grüße aus Berlin" and sample["reviewed"]
+
+
+def test_own_engine_can_return_fields(tmp_path):
+    def my_ocr(name, page, settings):
+        meta = {"status": "success", "output_format": "text"}
+        return page["target"]["text"], {
+            **meta,
+            "fields": {"total": "3.00", "tax": None},
+        }
+
+    make = runpy.run_path(str(ROOT / "scripts/make_fixture.py"))["make_fixture"]
+    manifest = make(tmp_path / "demo")
+    [receipt, letter] = run_benchmark(
+        manifest, ["my-ocr"], tmp_path / "rows", runner=my_ocr
+    )
+    assert (
+        receipt["metrics"]["text_exact"] and not receipt["metrics"]["all_fields_exact"]
+    )
+    assert receipt["review_required"] and not letter["review_required"]
+    with pytest.raises(ValueError, match="Select unique engines"):
+        run_benchmark(manifest, ["my-ocr"], tmp_path / "other")
+
+
+def test_command_tells_what_is_missing(tmp_path, monkeypatch, capsys):
+    def no_package(*args, **kwargs):
+        raise ModuleNotFoundError("No module named 'pytesseract'")
+
+    monkeypatch.setattr(engines, "run_tesseract", no_package)
+    manifest, output = str(demo_manifest(tmp_path / "data")), tmp_path / "rows.jsonl"
+    command = [manifest, "--engines", "tesseract", "gemini", "--output", str(output)]
+    assert main(command) == 1
+    printed = capsys.readouterr()
+    assert "0 of 2" in printed.out
+    assert "uv sync --locked --extra tesseract" in printed.err
+    assert "--allow-remote" in printed.err
+    assert len(output.read_text().splitlines()) == 4
+    with pytest.raises(SystemExit) as stopped:  # it never replaces a file
+        main(command)
+    assert stopped.value.code == 2 and "exists already" in capsys.readouterr().err
+
+
+def test_command_accepts_a_perfect_run(tmp_path, monkeypatch, capsys):
+    texts = iter(["OCR DEMO Item Qty Price Tea 2 4.00 Total 8.00"] * 2)
+    meta = {"status": "success", "output_format": "text", "cost_usd": 0.0}
+    monkeypatch.setattr(engines, "run_tesseract", lambda image: (next(texts), meta))
+    manifest = demo_manifest(tmp_path / "data")
+    assert main([str(manifest), "--output", str(tmp_path / "a.jsonl"), "--json"]) == 0
+    [summary] = json.loads(capsys.readouterr().out)
+    # The receipt is right. Its table and fields are not returned, which is no mistake.
+    assert summary["successes"] == 2 and summary["review_fraction"] == 0.5
 
 
 def test_exception_and_empty_results_are_persisted(tmp_path):
@@ -246,10 +331,7 @@ def test_docling_real_constructor_without_models(monkeypatch):
         )
         for converter in (t, e):
             options = converter.format_to_options[fmt].pipeline_options.ocr_options
-            if hasattr(options, "mode"):
-                assert options.mode == "full_page"
-            else:
-                assert options.force_full_page_ocr is True
+            assert options.mode == "full_page"
         assert v.format_to_options[fmt].pipeline_cls is VlmPipeline
     assert engines._docling_converter("tesseract", False) is t
     assert len(initialized) == 6

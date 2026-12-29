@@ -25,6 +25,9 @@ PROMPT = (
 )
 GEMINI_MODEL = "gemini-3.8-flash"
 MISTRAL_MODEL = "mistral-ocr-4-1"
+PADDLE_MODEL = "PP-OCRv5"
+DOTS_MODEL = "rednote-hilab/dots.ocr"
+GRANITE_MODEL = "ibm-granite/granite-docling-258M"
 GRANITE_REVISION = "982fe3b40f2fa73c365bdb1bcacf6c81b7184bfe"
 
 
@@ -70,9 +73,12 @@ def run_tesseract(
     if not 0 <= psm <= 13:
         raise ValueError("psm must be between 0 and 13")
     start = time.perf_counter()
-    text = pytesseract.image_to_string(
-        image, lang=lang, config=f"--psm {psm}", timeout=120
-    )
+    try:
+        text = pytesseract.image_to_string(
+            image, lang=lang, config=f"--psm {psm}", timeout=120
+        )
+    except pytesseract.TesseractNotFoundError as exc:
+        raise FileNotFoundError("the tesseract program is not installed") from exc
     return _finish(
         text,
         {
@@ -116,16 +122,10 @@ def _docling_converter(ocr_backend: str, use_vlm: bool):
         pipeline = VlmPipeline
     else:
         ocr = TesseractCliOcrOptions if ocr_backend == "tesseract" else EasyOcrOptions
-        # Older Docling 2.x releases used a boolean instead of the mode enum.
-        full_page = (
-            {"mode": "full_page"}
-            if "mode" in ocr.model_fields
-            else {"force_full_page_ocr": True}
-        )
         options = PdfPipelineOptions(
             do_ocr=True,
             do_table_structure=True,
-            ocr_options=ocr.model_validate(full_page),
+            ocr_options=ocr.model_validate({"mode": "full_page"}),
         )
         pipeline = StandardPdfPipeline
     converter = DocumentConverter(
@@ -194,9 +194,7 @@ def run_docling(
         "output_format": output_format,
         "markdown": markdown,
         "text_projection": "native blocks; table grid row-major, merged cells repeated",
-        "model_requested": "ibm-granite/granite-docling-258M"
-        if use_vlm
-        else ocr_backend,
+        "model_requested": GRANITE_MODEL if use_vlm else ocr_backend,
         "model_returned": None,
         "model_revision": GRANITE_REVISION if use_vlm else None,
         "runtime_version": package_version("docling"),
@@ -240,7 +238,7 @@ def _paddle(ocr_version: str, lang: str):
 
 
 def run_paddle(
-    image: Image.Image, ocr_version: str = "PP-OCRv5", lang: str = "en"
+    image: Image.Image, ocr_version: str = PADDLE_MODEL, lang: str = "en"
 ) -> tuple[str, dict]:
     import numpy as np
 
@@ -258,8 +256,6 @@ def run_paddle(
     for page in pages:
         data = page.json
         if isinstance(data, str):
-            import json
-
             data = json.loads(data)
         data = data.get("res", data)
         lines.extend(data["rec_texts"])
@@ -286,7 +282,7 @@ def run_paddle(
 def run_dots_ocr(
     image: Image.Image,
     base_url: str = "http://localhost:8000/v1",
-    model: str = "rednote-hilab/dots.ocr",
+    model: str = DOTS_MODEL,
     api_key: str = "local",
     model_revision: str | None = None,
     runtime: str | None = None,
@@ -354,8 +350,8 @@ def gemini_cost(
     basis = {
         "kind": "standard paid-tier estimate, not invoice",
         "currency": "USD",
-        "verified": "2026-09-06",
-        "source": "https://ai.google.dev/gemini-api/docs/pricing",
+        "verified": "2026-12-29",
+        "source": "https://aistudio.google.com/docs/pricing",
         "model": model,
         "date": on.isoformat(),
         "units": "per million tokens",
@@ -493,7 +489,7 @@ def run_mistral_ocr(
             "cost_basis": {
                 "kind": "standard estimate, not invoice",
                 "model": model,
-                "verified": "2026-09-06",
+                "verified": "2026-12-29",
                 "usd_per_page": 0.004 if model == MISTRAL_MODEL else None,
                 "source": "https://docs.mistral.ai/models/ocr-4-1",
             },

@@ -1,4 +1,4 @@
-"""Sequential, append-as-you-go evaluation. Run with python -m ocr_gauntlet.benchmark."""
+"""Run OCR engines on the pages of a manifest and print one summary row per engine."""
 
 from __future__ import annotations
 
@@ -9,9 +9,11 @@ import math
 import platform
 import statistics
 import subprocess
+import sys
 import time
 import uuid
-from collections import defaultdict
+from collections import Counter, defaultdict
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -36,9 +38,22 @@ ENGINE_NAMES = (
     "gemini",
 )
 REMOTE = {"gemini", "mistral", "dots-ocr"}
+DEFAULT_MODELS = {
+    "gemini": engines.GEMINI_MODEL,
+    "mistral": engines.MISTRAL_MODEL,
+    "paddle": engines.PADDLE_MODEL,
+    "dots-ocr": engines.DOTS_MODEL,
+    "docling-granite": engines.GRANITE_MODEL,
+}
+NOT_INSTALLED = "dependency/input unavailable"
+NOT_ALLOWED = "remote execution not enabled"
+
+# (engine name, sample, settings) -> (text, metadata)
+Runner = Callable[[str, dict, dict], tuple[str, dict]]
 
 
 def _run(name: str, sample: dict, settings: dict) -> tuple[str, dict]:
+    image = load_sample(sample)  # also refuses a file with more than one page
     if name.startswith("docling-"):
         return engines.run_docling(
             sample["image"],
@@ -46,21 +61,14 @@ def _run(name: str, sample: dict, settings: dict) -> tuple[str, dict]:
             use_vlm=name.endswith("granite"),
             **settings,
         )
-    image = load_sample(sample)
-    try:
-        if name == "tesseract":
-            return engines.run_tesseract(image, **settings)
-        if name == "paddle":
-            return engines.run_paddle(image, **settings)
-        if name == "gemini":
-            return engines.run_gemini(image, **settings)
-        if name == "mistral":
-            return engines.run_mistral_ocr(image, **settings)
-        if name == "dots-ocr":
-            return engines.run_dots_ocr(image, **settings)
-        raise ValueError(f"Unknown engine: {name}")
-    finally:
-        image.close()
+    adapters = {
+        "tesseract": engines.run_tesseract,
+        "paddle": engines.run_paddle,
+        "gemini": engines.run_gemini,
+        "mistral": engines.run_mistral_ocr,
+        "dots-ocr": engines.run_dots_ocr,
+    }
+    return adapters[name](image, **settings)
 
 
 def score_output(text: str, meta: dict, sample: dict) -> dict:
@@ -96,18 +104,9 @@ def score_output(text: str, meta: dict, sample: dict) -> dict:
     return out
 
 
-def run_benchmark(
-    manifest: str | Path,
-    names: list[str],
-    output: str | Path,
-    *,
-    allow_remote: bool = False,
-    settings: dict | None = None,
-    runner=None,
-) -> list[dict]:
-    if not names or len(set(names)) != len(names) or set(names) - set(ENGINE_NAMES):
-        raise ValueError(f"Select unique engines from {ENGINE_NAMES}")
-    settings = settings or {}
+def check_selection(names: list[str], settings: dict, known: tuple[str, ...]) -> None:
+    if not names or len(set(names)) != len(names) or set(names) - set(known):
+        raise ValueError(f"Select unique engines from {known}")
     if set(settings) - set(names):
         raise ValueError("Settings provided for an unselected engine")
     # Secrets belong in env; do not serialize caller-supplied credentials.
@@ -119,122 +118,151 @@ def run_benchmark(
         raise ValueError(
             "Pass credentials through environment variables, not benchmark settings"
         )
-    samples = load_manifest(manifest)
-    implementation_hash = hashlib.sha256(
-        b"".join(
-            p.name.encode() + p.read_bytes()
-            for p in sorted(Path(__file__).parent.glob("*.py"))
+
+
+def git_state() -> tuple[str | None, bool | None]:
+    """The commit of the working folder, and whether it has uncommitted changes."""
+    try:
+        head = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], stderr=subprocess.DEVNULL, text=True
         )
-    ).hexdigest()
-    model_defaults = {
-        "gemini": engines.GEMINI_MODEL,
-        "mistral": engines.MISTRAL_MODEL,
-        "paddle": "PP-OCRv5",
-        "dots-ocr": "rednote-hilab/dots.ocr",
-        "docling-granite": "ibm-granite/granite-docling-258M",
+        changes = subprocess.check_output(["git", "status", "--porcelain"], text=True)
+    except (OSError, subprocess.CalledProcessError):
+        return None, None
+    return head.strip(), bool(changes.strip())
+
+
+def run_identity(manifest: Path) -> dict:
+    """What is the same in every row of one run."""
+    head, dirty = git_state()
+    code = b"".join(
+        path.name.encode() + path.read_bytes()
+        for path in sorted(Path(__file__).parent.glob("*.py"))
+    )
+    return {
+        "schema_version": 1,
+        "run_id": str(uuid.uuid4()),
+        "manifest_sha256": sha256(manifest),
+        "normalization": NORMALIZATION,
+        "python": platform.python_version(),
+        "platform": platform.platform(),
+        "git_head": head,
+        "git_dirty": dirty,
+        "implementation_sha256": hashlib.sha256(code).hexdigest(),
     }
-    run_id = str(uuid.uuid4())
+
+
+def plan_row(name: str, sample: dict, settings: dict, identity: dict) -> dict:
+    """The row of a page that no engine has read. It stays like this if it is skipped."""
+    return {
+        **identity,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "engine": name,
+        "model_requested": settings.get("model", DEFAULT_MODELS.get(name)),
+        "document": sample["id"],
+        "input_sha256": sample["image_sha256"],
+        "reference_sha256": sample["reference_sha256"],
+        "provenance": {
+            key: value
+            for key, value in sample.items()
+            if key not in {"target", "image", "reference"}
+        },
+        "requested_settings": settings,
+        "status": "skipped",
+        "reason": NOT_ALLOWED,
+        "text": "",
+        "cost_usd": None,
+        "metrics": {},
+        "evaluation_status": "not_scored",
+        "attempted": False,
+    }
+
+
+def known_cost(meta: dict) -> float | None:
+    """The cost that the engine reports, or None if it is not a usable number."""
+    cost = meta.get("cost_usd")
+    if isinstance(cost, bool) or not isinstance(cost, (int, float)):
+        return None
+    return cost if math.isfinite(cost) and cost >= 0 else None
+
+
+def call_engine(row: dict, sample: dict, settings: dict, runner: Runner) -> None:
+    """Read one page and add the result to its row. An exception becomes an error row."""
+    name = row["engine"]
+    row["attempted"] = True
+    try:
+        text, meta = runner(name, sample, settings)
+        if meta.get("status") not in {"success", "error"}:
+            raise ValueError("Adapter must declare success/error")
+        row["text"] = text
+        row["cost_usd"] = known_cost(meta)
+        # Check it before the merge: metadata that is not JSON must not stop the run.
+        json.dumps(meta, allow_nan=False)
+        if meta["status"] == "success" and not text.strip():
+            meta = {**meta, "status": "error", "reason": "empty output"}
+        # The metadata of an engine must not replace the engine or the page of the row.
+        fixed = {key: row[key] for key in ("text", "cost_usd", "engine", "document")}
+        row.update({**meta, **fixed})
+        row.update(score_output(text, meta, sample))
+    except (ImportError, FileNotFoundError) as exc:
+        row.update(status="error", reason=f"{NOT_INSTALLED}: {type(exc).__name__}")
+    except Exception as exc:
+        # Do not save the message: SDK errors can repeat documents or credentials.
+        row.update(
+            status="error", reason=f"{type(exc).__name__}; inspect locally for details"
+        )
+        code = getattr(exc, "status_code", getattr(exc, "code", None))
+        if isinstance(code, int):
+            row["http_status"] = code
+
+
+def needs_review(row: dict) -> bool:
+    """True if the page failed, has no score, or differs from its reference.
+
+    A table or field that the engine does not return is `unsupported` and does not count.
+    """
+    metrics = row["metrics"]
+    return (
+        row["status"] != "success"
+        or row["evaluation_status"] != "scored"
+        or not metrics.get("text_exact", False)
+        or metrics.get("all_fields_exact") is False
+        or metrics.get("table_exact") is False
+        or metrics.get("reading_order_accuracy", 1) < 1
+    )
+
+
+def run_benchmark(
+    manifest: str | Path,
+    names: list[str],
+    output: str | Path,
+    *,
+    allow_remote: bool = False,
+    settings: dict | None = None,
+    runner: Runner | None = None,
+) -> list[dict]:
+    """Write one row for each engine and page, in order, and return the rows.
+
+    With your own `runner`, the names of the engines are free.
+    """
+    settings = settings or {}
+    check_selection(names, settings, tuple(names) if runner else ENGINE_NAMES)
+    samples = load_manifest(manifest)
+    identity = run_identity(Path(manifest))
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        git_head = subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], stderr=subprocess.DEVNULL, text=True
-        ).strip()
-        dirty = bool(
-            subprocess.check_output(["git", "status", "--porcelain"], text=True).strip()
-        )
-    except (OSError, subprocess.CalledProcessError):
-        git_head, dirty = None, None
     records = []
-    # ponytail: sequential pages keep timing interpretable; add concurrency only for a separate throughput experiment.
+    # One page after the other: pages in parallel would distort the times.
     with output.open("x", encoding="utf-8") as stream:
         for name in names:
             for sample in samples:
-                row = {
-                    "schema_version": 1,
-                    "run_id": run_id,
-                    "timestamp": datetime.now(timezone.utc).isoformat(),
-                    "engine": name,
-                    "model_requested": settings.get(name, {}).get(
-                        "model", model_defaults.get(name)
-                    ),
-                    "document": sample["id"],
-                    "input_sha256": sample["image_sha256"],
-                    "reference_sha256": sample["reference_sha256"],
-                    "manifest_sha256": sha256(Path(manifest)),
-                    "provenance": {
-                        k: v
-                        for k, v in sample.items()
-                        if k not in {"target", "image", "reference"}
-                    },
-                    "normalization": NORMALIZATION,
-                    "python": platform.python_version(),
-                    "platform": platform.platform(),
-                    "git_head": git_head,
-                    "git_dirty": dirty,
-                    "implementation_sha256": implementation_hash,
-                    "requested_settings": settings.get(name, {}),
-                    "status": "skipped",
-                    "reason": "remote execution not enabled",
-                    "text": "",
-                    "cost_usd": None,
-                    "metrics": {},
-                    "evaluation_status": "not_scored",
-                    "attempted": False,
-                }
+                config = settings.get(name, {})
+                row = plan_row(name, sample, config, identity)
                 start = time.perf_counter()
                 if name not in REMOTE or allow_remote:
-                    row["attempted"] = True
-                    try:
-                        text, meta = (runner or _run)(
-                            name, sample, settings.get(name, {})
-                        )
-                        if meta.get("status") not in {"success", "error"}:
-                            raise ValueError("Adapter must declare success/error")
-                        row["text"] = text
-                        cost = meta.get("cost_usd")
-                        if (
-                            isinstance(cost, (int, float))
-                            and not isinstance(cost, bool)
-                            and math.isfinite(cost)
-                            and cost >= 0
-                        ):
-                            row["cost_usd"] = cost
-                        # Validate before merging: malformed metadata cannot abort later planned pairs.
-                        json.dumps(meta, allow_nan=False)
-                        if meta["status"] == "success" and not text.strip():
-                            meta = {**meta, "status": "error", "reason": "empty output"}
-                        row.update(meta, text=text, cost_usd=row["cost_usd"])
-                        row["engine"] = name
-                        row["document"] = sample["id"]
-                        row.update(score_output(text, meta, sample))
-                    except (ImportError, FileNotFoundError) as exc:
-                        row.update(
-                            status="error",
-                            reason=f"dependency/input unavailable: {type(exc).__name__}",
-                        )
-                    except Exception as exc:
-                        # Do not persist exception messages: SDK errors can echo documents or credentials.
-                        row.update(
-                            status="error",
-                            reason=f"{type(exc).__name__}; inspect locally for details",
-                        )
-                        code = getattr(exc, "status_code", getattr(exc, "code", None))
-                        if isinstance(code, int):
-                            row["http_status"] = code
+                    call_engine(row, sample, config, runner or _run)
                 row["wall_ms"] = (time.perf_counter() - start) * 1000
-                row["review_required"] = (
-                    row["status"] != "success"
-                    or row["evaluation_status"] != "scored"
-                    or not row["metrics"].get("text_exact", False)
-                    or any(
-                        row.get(f"{key}_status") == "unsupported"
-                        for key in ("fields", "table", "reading_order")
-                    )
-                    or row["metrics"].get("all_fields_exact") is False
-                    or row["metrics"].get("table_exact") is False
-                    or row["metrics"].get("reading_order_accuracy", 1) < 1
-                )
+                row["review_required"] = needs_review(row)
                 stream.write(
                     json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n"
                 )
@@ -247,59 +275,116 @@ def summarize(records: list[dict]) -> list[dict]:
     groups = defaultdict(list)
     for row in records:
         groups[row["engine"]].append(row)
-    summaries = []
-    for name, rows in groups.items():
-        successful = [r for r in rows if r["status"] == "success"]
-        scored = [r for r in rows if r.get("evaluation_status") == "scored"]
-        known = [r["cost_usd"] for r in rows if r.get("cost_usd") is not None]
-        unknown = sum(
-            r.get("attempted", True) and r.get("cost_usd") is None for r in rows
-        )
-        chars = sum(r["metrics"].get("reference_chars", 0) for r in scored)
-        words = sum(r["metrics"].get("reference_words", 0) for r in scored)
-        times = [r["latency_ms"] for r in successful if r.get("latency_ms") is not None]
-        # All planned denominator: failed/skipped/unscorable rows contribute zero.
-        summaries.append(
-            {
-                "engine": name,
-                "planned": len(rows),
-                "attempted": sum(r.get("attempted", True) for r in rows),
-                "successes": len(successful),
-                "completion_rate": len(successful) / len(rows),
-                "scored": len(scored),
-                "score_coverage": len(scored) / len(rows),
-                "all_planned_text_quality": sum(
-                    r["metrics"].get("text_quality", 0) for r in scored
-                )
-                / len(rows),
-                "conditional_corpus_cer": sum(
-                    r["metrics"].get("char_edits", 0) for r in scored
-                )
-                / chars
-                if chars
-                else None,
-                "conditional_corpus_wer": sum(
-                    r["metrics"].get("word_edits", 0) for r in scored
-                )
-                / words
-                if words
-                else None,
-                "known_cost_usd": sum(known),
-                "unknown_cost_attempts": unknown,
-                "usd_per_success": sum(known) / len(successful)
-                if successful and not unknown
-                else None,
-                "warm_p50_ms": statistics.median(times) if times else None,
-                "warm_p95_ms": sorted(times)[math.ceil(0.95 * len(times)) - 1]
-                if times
-                else None,
-                "review_fraction": sum(r["review_required"] for r in rows) / len(rows),
-            }
-        )
-    return summaries
+    return [summarize_engine(name, rows) for name, rows in groups.items()]
 
 
-def main() -> None:
+def summarize_engine(name: str, rows: list[dict]) -> dict:
+    successful = [r for r in rows if r["status"] == "success"]
+    scored = [r["metrics"] for r in rows if r.get("evaluation_status") == "scored"]
+    known = [r["cost_usd"] for r in rows if r.get("cost_usd") is not None]
+    unknown = sum(r.get("attempted", True) and r.get("cost_usd") is None for r in rows)
+    chars = sum(m.get("reference_chars", 0) for m in scored)
+    words = sum(m.get("reference_words", 0) for m in scored)
+    char_edits = sum(m.get("char_edits", 0) for m in scored)
+    word_edits = sum(m.get("word_edits", 0) for m in scored)
+    times = [r["latency_ms"] for r in successful if r.get("latency_ms") is not None]
+    return {
+        "engine": name,
+        "planned": len(rows),
+        "attempted": sum(r.get("attempted", True) for r in rows),
+        "successes": len(successful),
+        "completion_rate": len(successful) / len(rows),
+        "scored": len(scored),
+        "score_coverage": len(scored) / len(rows),
+        # Divided by all planned pages: a failed, skipped or unscored page counts as zero.
+        "all_planned_text_quality": sum(m.get("text_quality", 0) for m in scored)
+        / len(rows),
+        "conditional_corpus_cer": char_edits / chars if chars else None,
+        "conditional_corpus_wer": word_edits / words if words else None,
+        "known_cost_usd": sum(known),
+        "unknown_cost_attempts": unknown,
+        "usd_per_success": sum(known) / len(successful)
+        if successful and not unknown
+        else None,
+        "warm_p50_ms": statistics.median(times) if times else None,
+        "warm_p95_ms": sorted(times)[math.ceil(0.95 * len(times)) - 1]
+        if times
+        else None,
+        "review_fraction": sum(r["review_required"] for r in rows) / len(rows),
+    }
+
+
+def summary_table(summaries: list[dict]) -> str:
+    """The summary in the order in which to read it: completed pages before error rates."""
+
+    def show(value: float | None, form: str, missing: str = "-") -> str:
+        return missing if value is None else format(value, form)
+
+    header = (
+        "engine",
+        "completed",
+        "scored",
+        "error rate",
+        "quality, all pages",
+        "to review",
+        "median ms",
+        "USD per page",
+    )
+    body = [
+        (
+            s["engine"],
+            f"{s['successes']} of {s['planned']}",
+            str(s["scored"]),
+            show(s["conditional_corpus_cer"], ".1%"),
+            show(s["all_planned_text_quality"], ".3f"),
+            show(s["review_fraction"], ".0%"),
+            show(s["warm_p50_ms"], ".0f"),
+            show(s["usd_per_success"], ".4f", missing="unknown"),
+        )
+        for s in summaries
+    ]
+    widths = [max(map(len, column)) for column in zip(header, *body, strict=True)]
+    return "\n".join(
+        "  ".join(
+            cell.ljust(width) for cell, width in zip(line, widths, strict=True)
+        ).rstrip()
+        for line in (header, *body)
+    )
+
+
+def what_to_do(name: str, reason: str) -> str:
+    """The next step for the reader when an engine did not read a page."""
+    if reason == NOT_ALLOWED:
+        return "add --allow-remote to upload the pages; the provider can charge you"
+    if not reason.startswith(NOT_INSTALLED):
+        return ""
+    extra = "docling" if name.startswith("docling-") else name
+    step = f"run `uv sync --locked --extra {extra}`"
+    if name == "tesseract":
+        step += " and install the program: brew install tesseract, apt install tesseract-ocr"
+    if name == "paddle":
+        step += " and install PaddlePaddle for your platform"
+    return step
+
+
+def problems(records: list[dict]) -> list[str]:
+    """One line for each engine and reason why pages were not read."""
+    counts = Counter(
+        (row["engine"], row["status"], row["reason"])
+        for row in records
+        if row["status"] != "success"
+    )
+    lines = []
+    for (name, status, reason), pages in counts.items():
+        step = what_to_do(name, reason)
+        lines.append(
+            f"{name}: {pages} page(s) {status}: {reason}"
+            + (f"; {step}" if step else "")
+        )
+    return lines
+
+
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
     parser.add_argument(
@@ -321,17 +406,31 @@ def main() -> None:
         type=Path,
         help="JSON mapping engine names to adapter kwargs; no credentials",
     )
-    args = parser.parse_args()
-    settings = json.loads(args.settings.read_text()) if args.settings else None
-    rows = run_benchmark(
-        args.manifest,
-        args.engines,
-        args.output,
-        allow_remote=args.allow_remote,
-        settings=settings,
+    parser.add_argument(
+        "--json", action="store_true", help="Print the whole summary as JSON"
     )
-    print(json.dumps(summarize(rows), indent=2, allow_nan=False))
+    args = parser.parse_args(argv)
+    try:
+        rows = run_benchmark(
+            args.manifest,
+            args.engines,
+            args.output,
+            allow_remote=args.allow_remote,
+            settings=json.loads(args.settings.read_text()) if args.settings else None,
+        )
+    except FileExistsError:
+        parser.error(f"{args.output} exists already; choose a new file")
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+    summaries = summarize(rows)
+    if args.json:
+        print(json.dumps(summaries, indent=2, allow_nan=False))
+    else:
+        print(summary_table(summaries))
+    for line in problems(rows):
+        print(line, file=sys.stderr)
+    return 0 if all(s["successes"] for s in summaries) else 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -3,7 +3,6 @@
 import math
 import re
 import unicodedata
-from collections.abc import Sequence
 
 import editdistance
 
@@ -34,27 +33,6 @@ def normalized_edit_distance(prediction: str, ground_truth: str) -> float:
     return editdistance.eval(prediction, ground_truth) / max(
         len(prediction), len(ground_truth), 1
     )
-
-
-def anls(prediction: str, ground_truth: str | Sequence[str], tau: float = 0.5) -> float:
-    """One VQA answer: best reference, lowercase/space normalization, distance < tau.
-
-    Biten et al., ICCV 2019 Eq. 2. Average over questions outside this function.
-    Empty/empty is explicitly defined as 1; no accepted references is an error.
-    This function is NOT used for whole-page transcription ranking.
-    """
-    if not 0 < tau <= 1:
-        raise ValueError("tau must be in (0, 1]")
-    refs = [ground_truth] if isinstance(ground_truth, str) else list(ground_truth)
-    if not refs:
-        raise ValueError("At least one accepted answer is required")
-    distances = [
-        normalized_edit_distance(
-            normalize_text(prediction).lower(), normalize_text(g).lower()
-        )
-        for g in refs
-    ]
-    return max(1 - d if d < tau else 0.0 for d in distances)
 
 
 def text_metrics(prediction: str, reference: str) -> dict:
